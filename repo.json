@@ -3,7 +3,7 @@
     "Author": "UnknownX, Neprena",
     "Name": "QoL Bar",
     "InternalName": "QoLBar",
-    "AssemblyVersion": "3.0.0.0",
+    "AssemblyVersion": "3.1.0.0",
     "Punchline": "Customizable ImGui hotbars",
     "Description": "A plugin designed to provide a simple, customizable and always available interface for chat commands\nor other plugins to alleviate the need for using macros and hotbar space to achieve similar results.\n\nThe plugin should initially appear as a small box on the bottom center of the game window.",
     "DalamudApiLevel": 15,
@@ -14,10 +14,10 @@
     ],
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Neprena/QoLBar",
-    "DownloadLinkInstall": "https://github.com/Neprena/QoLBar/releases/download/v3.0.0.0/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Neprena/QoLBar/releases/download/v3.0.0.0/latest.zip",
-    "DownloadLinkTesting": "https://github.com/Neprena/QoLBar/releases/download/v3.0.0.0/latest.zip",
-    "Changelog": "- Fixes loading after patch 7.58 hotfix 1: the macro line count signature no longer depends on CPU registers.\n- Sending commands and running macros now go through FFXIVClientStructs, which Dalamud updates with each game patch.\n- Secondary features (macros over 15 lines, /performance, chat message detection) no longer stop the plugin from loading when the game changes: only the affected feature is disabled.\n- First release of the Neprena fork, installable from its own Dalamud repository.",
-    "LastUpdate": 1796218645
+    "DownloadLinkInstall": "https://github.com/Neprena/QoLBar/releases/download/v3.1.0.0/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Neprena/QoLBar/releases/download/v3.1.0.0/latest.zip",
+    "DownloadLinkTesting": "https://github.com/Neprena/QoLBar/releases/download/v3.1.0.0/latest.zip",
+    "Changelog": "- New \"Plugin\" button type: a click opens another plugin's main window, Ctrl + click its settings. Leave the name empty to show the plugin's icon.\n- Switching a command button such as `/penumbra` to the Plugin type preselects the matching plugin.\n- A Plugin button whose plugin is disabled or uninstalled stays on its bar, dimmed, and its tooltip says why.\n- New \"Level\" conditions: level greater than or equal to, and level lower than (upstream pull request #95).\n- Hotkeys are cached per bar instead of being collected every frame (upstream pull request #85).",
+    "LastUpdate": 1796220565
   }
 ]
