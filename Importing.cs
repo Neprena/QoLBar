@@ -162,13 +162,17 @@ public static class Importing
             CleanShortcut(sh.SubList);
         }
 
-        if (sh.Type == ShCfg.ShortcutType.Spacer)
+        if (sh.Type is ShCfg.ShortcutType.Spacer or ShCfg.ShortcutType.Plugin)
         {
             sh.Command = sh.GetDefaultValue(x => x.Command);
             sh.Mode = sh.GetDefaultValue(x => x.Mode);
         }
 
-        if (!sh.Name.Contains("::"))
+        if (sh.Type != ShCfg.ShortcutType.Plugin)
+            sh.PluginInternalName = sh.GetDefaultValue(x => x.PluginInternalName);
+
+        // A Plugin button without a name shows the plugin icon, which uses the icon options
+        if (!sh.Name.Contains("::") && !PluginShortcutUI.ShowsPlugin(sh))
         {
             sh.IconZoom = sh.GetDefaultValue(x => x.IconZoom);
             sh.IconOffset = sh.GetDefaultValue(x => x.IconOffset);

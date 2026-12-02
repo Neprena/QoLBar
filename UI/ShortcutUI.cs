@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
+using Dalamud.Interface.Textures.TextureWraps;
 using Dalamud.Interface.Utility;
 using static QoLBar.ShCfg;
 
@@ -110,6 +111,10 @@ public class ShortcutUI : IDisposable
                 }
                 Game.QueueCommand(command);
                 break;
+            case ShortcutType.Plugin:
+                // Only a mouse click inside the bar reads Ctrl: a hotkey that contains Ctrl still opens the main window
+                PluginShortcuts.Open(Config.PluginInternalName, mouse && !outsideDraw && ImGui.GetIO().KeyCtrl);
+                break;
             case ShortcutType.Category:
                 switch (Config.Mode)
                 {
@@ -156,6 +161,18 @@ public class ShortcutUI : IDisposable
         var hasSubName = !string.IsNullOrEmpty(subName);
         var spacer = sh.Type == ShortcutType.Spacer;
 
+        var plugin = sh.Type == ShortcutType.Plugin;
+        IDalamudTextureWrap pluginIcon = null;
+        if (PluginShortcutUI.ShowsPlugin(sh))
+        {
+            name = PluginShortcutUI.GetLabel(sh);
+            if (PluginShortcuts.Find(sh.PluginInternalName) is { } entry && (pluginIcon = PluginIconCache.Get(entry)) != null)
+                useIcon = true;
+        }
+        if (plugin && string.IsNullOrEmpty(tooltip))
+            tooltip = PluginShortcutUI.GetTooltip(sh);
+        var dimmed = plugin && PluginShortcutUI.IsDimmed(sh);
+
         if (inCategory)
         {
             if (useIcon || !parent.Config.CategoryNoBackground)
@@ -174,6 +191,8 @@ public class ShortcutUI : IDisposable
 
         var cursorPos = Vector2.Zero;
 
+        if (dimmed)
+            ImGui.PushStyleVar(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * 0.4f);
         ImGuiEx.PushFontScale(ImGuiEx.GetFontScale() * (!inCategory ? parentBar.Config.FontScale : parent.Config.CategoryFontScale));
         if (!useIcon || hasSubName)
         {
@@ -220,17 +239,27 @@ public class ShortcutUI : IDisposable
             }
 
             ImGuiEx.PushClipRectFullScreen();
-            clicked = DrawIcon(icon, new ImGuiEx.IconSettings
+            var iconSettings = new ImGuiEx.IconSettings
             {
                 size = new Vector2(height),
                 zoom = sh.IconZoom,
                 offset = new Vector2(sh.IconOffset[0], sh.IconOffset[1]),
                 rotation = sh.IconRotation,
-                color = ImGui.ColorConvertFloat4ToU32(c),
+                // Icons are drawn with their own color, which the Alpha style does not dim
+                color = ImGui.ColorConvertFloat4ToU32(dimmed ? c with { W = c.W * 0.4f } : c),
                 activeTime = animTime,
                 cooldownAction = sh.CooldownAction,
                 cooldownStyle = (ImGuiEx.IconSettings.CooldownStyle)sh.CooldownStyle
-            }, args, false, spacer) || clicked;
+            };
+            if (pluginIcon != null)
+            {
+                iconSettings.frame = QoLBar.Config.UseIconFrame;
+                clicked = ImGuiEx.IconButton("icon", pluginIcon, iconSettings) || clicked;
+            }
+            else
+            {
+                clicked = DrawIcon(icon, iconSettings, args, false, spacer) || clicked;
+            }
             ImGui.PopClipRect();
 
             if (hasSubName)
@@ -241,6 +270,8 @@ public class ShortcutUI : IDisposable
             }
         }
         ImGuiEx.PopFontScale();
+        if (dimmed)
+            ImGui.PopStyleVar();
 
         if (inCategory)
         {
@@ -289,7 +320,7 @@ public class ShortcutUI : IDisposable
             {
                 var cols = parent.Config.CategoryColumns;
                 OnClick(cols > 0 && parent.children.Count >= (cols * (cols - 1) + 1), !activated, wasHovered);
-                if (!parent.Config.CategoryStaysOpen && sh.Type == ShortcutType.Command)
+                if (!parent.Config.CategoryStaysOpen && sh.Type is ShortcutType.Command or ShortcutType.Plugin)
                     ImGui.ClearWindowFocus();
             }
 
@@ -345,7 +376,7 @@ public class ShortcutUI : IDisposable
             ImGui.OpenPopup("editShortcut");
 
         // Dupe code but only cause ImGui sucks
-        PluginUI.DrawExternalWindow(() => DrawConfig(Config.Name.Contains("::")), parentBar.IsDocked);
+        PluginUI.DrawExternalWindow(() => DrawConfig(Config.Name.Contains("::") || PluginShortcutUI.ShowsPlugin(Config)), parentBar.IsDocked);
 
         var windowHovered = ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem | ImGuiHoveredFlags.ChildWindows);
         isCategoryHovered = windowHovered || !wasCategoryHovered || ImGui.IsPopupOpen(default, ImGuiPopupFlags.AnyPopupId);
@@ -416,7 +447,7 @@ public class ShortcutUI : IDisposable
             {
                 ConfigEditorUI.EditShortcutConfigBase(Config, true, hasIcon);
 
-                if (Config.Type != ShortcutType.Spacer)
+                if (Config.Type is not (ShortcutType.Spacer or ShortcutType.Plugin))
                     ConfigEditorUI.EditShortcutMode(this);
 
                 ConfigEditorUI.EditShortcutColor(this);

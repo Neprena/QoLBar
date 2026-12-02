@@ -122,21 +122,30 @@ public static class ConfigEditorUI
         var _t = (int)sh.Type;
         ImGui.TextUnformatted("Type");
         ImGui.RadioButton("Command", ref _t, 0);
-        ImGui.SameLine(ImGui.GetWindowWidth() / 3);
+        ImGui.SameLine(ImGui.GetWindowWidth() / 4);
         ImGui.RadioButton("Category", ref _t, 1);
-        ImGui.SameLine(ImGui.GetWindowWidth() / 3 * 2);
+        ImGui.SameLine(ImGui.GetWindowWidth() / 4 * 2);
         ImGui.RadioButton("Spacer", ref _t, 2);
+        ImGui.SameLine(ImGui.GetWindowWidth() / 4 * 3);
+        ImGui.RadioButton("Plugin", ref _t, 3);
         if (_t != (int)sh.Type)
         {
             sh.Type = (ShortcutType)_t;
             if (sh.Type == ShortcutType.Category)
                 sh.SubList ??= new List<ShCfg>();
+            else if (sh.Type == ShortcutType.Plugin)
+                // A command button that opened a plugin ("/penumbra") becomes a button for that plugin
+                sh.PluginInternalName = PluginShortcutLogic.GuessPlugin(sh.Command, PluginShortcuts.Plugins.Select(p => (p.InternalName, p.Name)).ToList()) ?? sh.PluginInternalName;
 
             if (editing)
                 QoLBar.Config.Save();
         }
 
-        if (sh.Type != ShortcutType.Spacer && (sh.Type != ShortcutType.Category || sh.Mode == ShortcutMode.Default))
+        if (sh.Type == ShortcutType.Plugin)
+        {
+            PluginShortcutUI.DrawPluginPicker(sh, editing);
+        }
+        else if (sh.Type != ShortcutType.Spacer && (sh.Type != ShortcutType.Category || sh.Mode == ShortcutMode.Default))
         {
             var height = ImGui.GetFontSize() * Math.Min(sh.Command.Split('\n').Length + 1, 7) + ImGui.GetStyle().FramePadding.Y * 2; // ImGui issue #238: can't disable multiline scrollbar and it appears a whole line earlier than it should, so thats cool I guess
 

@@ -110,7 +110,7 @@ public static class PieUI
             }
             else if (sh.Config.Type != ShortcutType.Spacer)
             {
-                if (ImGuiPie.PieMenuItem($"{sh.Config.Name}"))
+                if (ImGuiPie.PieMenuItem(PluginShortcutUI.ShowsPlugin(sh.Config) ? PluginShortcutUI.GetLabel(sh.Config) : sh.Config.Name))
                     sh.OnClick(false, true, false);
                 ImGuiPie.PieDrawOverride(DrawShortcut(sh));
 
@@ -133,6 +133,11 @@ public static class PieUI
         {
             var name = sh.Name;
             var useIcon = ShortcutUI.ParseName(ref name, out _, out var tooltip, out var icon, out var args);
+            // Pies show a Plugin button without a name as text: no plugin icon here
+            if (PluginShortcutUI.ShowsPlugin(sh))
+                name = PluginShortcutUI.GetLabel(sh);
+            if (sh.Type == ShCfg.ShortcutType.Plugin && tooltip == string.Empty)
+                tooltip = PluginShortcutUI.GetTooltip(sh);
 
             var c = ImGui.ColorConvertU32ToFloat4(sh.Color);
             c.W += sh.ColorAnimation / 255f; // Temporary
