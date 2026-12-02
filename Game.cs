@@ -7,6 +7,7 @@ using Dalamud.Utility.Signatures;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Event;
 using FFXIVClientStructs.FFXIV.Client.System.Framework;
+using FFXIVClientStructs.FFXIV.Client.System.String;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
@@ -60,17 +61,12 @@ public unsafe class Game
     public static int CurrentHUDLayout => addonConfig->ActiveDataSet->CurrentHudLayout;
 
     // Command Execution
-    public delegate void ProcessChatBoxDelegate(UIModule* uiModule, nint message, nint unused, byte a4);
-    [Signature("48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC 20 48 8B F2 48 8B F9 45 84 C9")]
-    public static ProcessChatBoxDelegate ProcessChatBox;
-
     public delegate int GetCommandHandlerDelegate(RaptureShellModule* raptureShellModule, nint message, nint unused);
     [Signature("E8 ?? ?? ?? ?? 66 89 06 66 85 C0")]
     public static GetCommandHandlerDelegate GetCommandHandler;
 
     // Macro Execution
     public delegate void ExecuteMacroDelegate(RaptureShellModule* raptureShellModule, nint macro);
-    [Signature("E8 ?? ?? ?? ?? E9 ?? ?? ?? ?? 48 8D 4E ?? 49 8B D6")]
     public static Hook<ExecuteMacroDelegate> ExecuteMacroHook;
     public static RaptureShellModule* raptureShellModule;
     public static RaptureMacroModule* raptureMacroModule;
@@ -116,6 +112,9 @@ public unsafe class Game
         // TODO change back to static whenever support is added
         //SignatureHelper.Initialise(typeof(Game));
         DalamudApi.GameInteropProvider.InitializeFromAttributes(new Game());
+
+        // ClientStructs keeps this address up to date with each game patch, unlike a signature of our own
+        ExecuteMacroHook = DalamudApi.GameInteropProvider.HookFromAddress<ExecuteMacroDelegate>((nint)RaptureShellModule.MemberFunctionPointers.ExecuteMacro, ExecuteMacroDetour);
 
         // 7.58hf1 recompiled this copy loop with other registers ("48 8D 77 70 BF" became "48 8D 73 70 BB"),
         // so the registers are wildcarded and the copy that follows the line count anchors the match.
@@ -261,27 +260,27 @@ public unsafe class Game
 
     public static void ExecuteCommand(string command, bool chat = false)
     {
-        var stringPtr = nint.Zero;
+        if (chat && chatQueueTimer > 0)
+        {
+            chatQueue.Enqueue(command);
+            return;
+        }
 
+        if (chat)
+            chatQueueTimer = 1f / 6f;
+
+        Utf8String* str = null;
         try
         {
-            stringPtr = Marshal.AllocHGlobal(UTF8String.size);
-            using var str = new UTF8String(stringPtr, command);
-            Marshal.StructureToPtr(str, stringPtr, false);
-
-            if (!chat || chatQueueTimer <= 0)
-            {
-                if (chat)
-                    chatQueueTimer = 1f / 6f;
-
-                ProcessChatBox(uiModule, stringPtr, nint.Zero, 0);
-            }
-            else
-                chatQueue.Enqueue(command);
+            str = Utf8String.FromString(command);
+            uiModule->ProcessChatBoxEntry(str);
         }
         catch { QoLBar.PrintError("Failed injecting command"); }
-
-        Marshal.FreeHGlobal(stringPtr);
+        finally
+        {
+            if (str != null)
+                str->Dtor(true);
+        }
     }
 
     public static bool IsChatSendCommand(string command)
