@@ -21,6 +21,7 @@
   <!-- Plugin files without any Dalamud dependency, tested outside the game -->
   <ItemGroup>
     <Compile Include="../../MacroLinePatchRules.cs" Link="MacroLinePatchRules.cs" />
+    <Compile Include="../../PluginShortcutLogic.cs" Link="PluginShortcutLogic.cs" />
   </ItemGroup>
 
 </Project>

@@ -61,7 +61,8 @@ public class ShCfg
     {
         Command,
         Category,
-        Spacer
+        Spacer,
+        Plugin
     }
     public enum ShortcutMode
     {
@@ -73,6 +74,7 @@ public class ShCfg
     [JsonProperty("n")]   [DefaultValue("")]                   public string Name = string.Empty;
     [JsonProperty("t")]   [DefaultValue(ShortcutType.Command)] public ShortcutType Type = ShortcutType.Command;
     [JsonProperty("c")]   [DefaultValue("")]                   public string Command = string.Empty;
+    [JsonProperty("pI")]  [DefaultValue("")]                   public string PluginInternalName = string.Empty;
     [JsonProperty("k")]   [DefaultValue(0)]                    public int Hotkey = 0;
     [JsonProperty("kP")]  [DefaultValue(false)]                public bool KeyPassthrough = false;
     [JsonProperty("sL")]  [DefaultValue(null)]                 public List<ShCfg> SubList;

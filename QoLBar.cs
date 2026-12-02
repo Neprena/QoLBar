@@ -67,6 +67,7 @@ public class QoLBar : IDalamudPlugin
             IconBrowserUI.BuildCache(false);
 
             Game.Initialize();
+            PluginShortcuts.Initialize();
             ConditionManager.Initialize();
 
             pluginReady = true;
@@ -275,6 +276,7 @@ public class QoLBar : IDalamudPlugin
 
         ui.Dispose();
         Game.Dispose();
+        PluginShortcuts.Dispose();
         CleanTextures(true);
     }
 
