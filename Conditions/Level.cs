@@ -16,7 +16,7 @@ public class LevelGreaterEqualCondition : ICondition, IDrawableCondition, IArgCo
     public string ID => "lge";
     public string ConditionName => "is greater than or equal to";
     public int DisplayPriority => 0;
-    public bool Check(dynamic arg) => DalamudApi.ClientState.LocalPlayer is { } player && player.Level >= (uint)arg;
+    public bool Check(dynamic arg) => DalamudApi.ObjectTable.LocalPlayer is { } player && player.Level >= (uint)arg;
     public string GetTooltip(CndCfg cndCfg) => "Ctrl + Left Click to enter a value as text";
     public string GetSelectableTooltip(CndCfg cndCfg) => null;
     public void Draw(CndCfg cndCfg) 
@@ -27,7 +27,7 @@ public class LevelGreaterEqualCondition : ICondition, IDrawableCondition, IArgCo
             cndCfg.Arg = _;
         }
     }
-    public dynamic GetDefaultArg(CndCfg cndCfg) => DalamudApi.ClientState.LocalPlayer?.Level ?? 0;
+    public dynamic GetDefaultArg(CndCfg cndCfg) => DalamudApi.ObjectTable.LocalPlayer?.Level ?? 0;
 }
 
 [LevelCondition]
@@ -36,7 +36,7 @@ public class LevelLessCondition : ICondition, IDrawableCondition, IArgCondition
     public string ID => "llt";
     public string ConditionName => "is less than";
     public int DisplayPriority => 0;
-    public bool Check(dynamic arg) => DalamudApi.ClientState.LocalPlayer is { } player && player.Level < (uint)arg;
+    public bool Check(dynamic arg) => DalamudApi.ObjectTable.LocalPlayer is { } player && player.Level < (uint)arg;
     public string GetTooltip(CndCfg cndCfg) => "Ctrl + Left Click to enter a value as text";
     public string GetSelectableTooltip(CndCfg cndCfg) => null;
     public void Draw(CndCfg cndCfg) 
@@ -47,5 +47,5 @@ public class LevelLessCondition : ICondition, IDrawableCondition, IArgCondition
             cndCfg.Arg = _;
         }
     }
-    public dynamic GetDefaultArg(CndCfg cndCfg) => DalamudApi.ClientState.LocalPlayer?.Level ?? 0;
+    public dynamic GetDefaultArg(CndCfg cndCfg) => DalamudApi.ObjectTable.LocalPlayer?.Level ?? 0;
 }
