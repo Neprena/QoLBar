@@ -20,8 +20,10 @@ from pathlib import Path
 
 Signature = namedtuple("Signature", "pattern optional origin")
 
-_ATTRIBUTE = re.compile(r'Signature\("([0-9A-Fa-f? ]+)"([^)]*)\)')
-_SCAN_CALL = re.compile(r'(Try)?Scan(?:Text|Data|Module)\("([0-9A-Fa-f? ]+)"')
+_PATTERN = r'"([0-9A-Fa-f?]{2}(?: [0-9A-Fa-f?]{2})*)"'
+_ATTRIBUTE = re.compile(r'Signature\(' + _PATTERN + r'([^)]*)\)')
+# TryScan* and ScanAll* callers handle a missing or ambiguous match themselves, so those signatures are optional
+_SCAN_CALL = re.compile(r'(Try)?Scan(All)?(?:Text|Data|Module)\(' + _PATTERN)
 _VERSION = re.compile(r"<Version>\s*([0-9.]+)\s*</Version>")
 _SKIPPED_DIRS = {"bin", "obj", "tests"}
 
@@ -33,7 +35,7 @@ def extract_signatures(source: str, origin: str) -> list:
         where = f"{origin}:{number}"
         on_line = [(match.start(), Signature(match.group(1), "Fallibility.Fallible" in match.group(2), where))
                    for match in _ATTRIBUTE.finditer(line)]
-        on_line += [(match.start(), Signature(match.group(2), match.group(1) is not None, where))
+        on_line += [(match.start(), Signature(match.group(3), bool(match.group(1) or match.group(2)), where))
                     for match in _SCAN_CALL.finditer(line)]
         found += [signature for _, signature in sorted(on_line, key=lambda item: item[0])]
     return found
@@ -58,7 +60,8 @@ def text_section(pe: bytes) -> tuple:
 
 def _to_regex(pattern: str):
     parts = [b"." if token == "??" else re.escape(bytes([int(token, 16)])) for token in pattern.split()]
-    return re.compile(b"".join(parts), re.DOTALL)
+    # A zero-width lookahead also reports matches that overlap a previous one
+    return re.compile(b"(?=" + b"".join(parts) + b")", re.DOTALL)
 
 
 def find(text: bytes, pattern: str) -> list:

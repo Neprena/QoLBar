@@ -120,10 +120,8 @@ public unsafe class Game
 
         // 7.58hf1 recompiled this copy loop with other registers ("48 8D 77 70 BF" became "48 8D 73 70 BB"),
         // so the registers are wildcarded and the copy that follows the line count anchors the match.
-        if (DalamudApi.SigScanner.TryScanText("48 8D ?? 70 ?? ?? 00 00 00 ?? ?? ?? ?? ?? ?? ?? ?? ?? 49 8D 14 36", out numCopiedMacroLinesPtr))
-            numCopiedMacroLinesPtr += 0x5;
-        if (DalamudApi.SigScanner.TryScanText("41 83 F8 ?? 0F 8D ?? ?? ?? ?? 49 6B C8 68", out numExecutedMacroLinesPtr))
-            numExecutedMacroLinesPtr += 0x3;
+        numCopiedMacroLinesPtr = FindMacroLineCount(DalamudApi.SigScanner.ScanAllText("48 8D ?? 70 ?? ?? 00 00 00 ?? ?? ?? ?? ?? ?? ?? ?? ?? 49 8D 14 36").ToArray(), 0x5, "copied");
+        numExecutedMacroLinesPtr = FindMacroLineCount(DalamudApi.SigScanner.ScanAllText("41 83 F8 ?? 0F 8D ?? ?? ?? ?? 49 6B C8 68").ToArray(), 0x3, "executed");
         agentInventoryContext = (AgentInventoryContext*)uiModule->GetAgentModule()->GetAgentByInternalId(AgentId.InventoryContext);
         usables = DalamudApi.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Item>().Where(i => i.ItemAction.RowId > 0).ToDictionary(i => i.RowId, i => i.Name.ToString().ToLower())
             .Concat(DalamudApi.DataManager.GetExcelSheet<Lumina.Excel.Sheets.EventItem>().Where(i => i.Action.RowId > 0).ToDictionary(i => i.RowId, i => i.Name.ToString().ToLower()))
@@ -294,6 +292,19 @@ public unsafe class Game
             if (str != null)
                 str->Dtor(true);
         }
+    }
+
+    // These addresses get written to, so a match is only trusted if it is unique and holds a plausible line count
+    private static nint FindMacroLineCount(nint[] matches, int offset, string name)
+    {
+        var address = matches.Length > 0 ? matches[0] + offset : nint.Zero;
+        var lineCount = address != nint.Zero ? *(byte*)address : (byte)0;
+        if (MacroLinePatchRules.IsPlausible(matches.Length, lineCount, Macro.numLines, ExtendedMacro.numLines))
+            return address;
+
+        if (matches.Length > 0)
+            DalamudApi.LogWarning($"Ignoring the {name} macro line count signature: {matches.Length} match(es), line count byte {lineCount}.");
+        return nint.Zero;
     }
 
     // Optional signatures only disable their own feature, so a patch that breaks one of them does not stop the plugin from loading

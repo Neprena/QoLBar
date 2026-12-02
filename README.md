@@ -26,8 +26,10 @@ Ce que le fork change : voir [CHANGELOG.md](CHANGELOG.md).
    Chaque ligne `FAIL` donne la signature cassée et son emplacement dans le code. Les signatures `optional` ne
    coupent que leur fonction ; une signature `essential` empêche le plugin de se charger. Les fonctions prises
    dans FFXIVClientStructs ne sont pas vérifiées ici : Dalamud les met à jour lui-même.
-3. Corriger, monter `<Version>` dans `QoLBar.csproj`, ajouter une section à `CHANGELOG.md`, puis pousser un tag
-   `v<version>` : la CI publie la release et met `repo.json` à jour.
+3. Corriger, monter `<Version>` dans `QoLBar.csproj` et ajouter une section `## <version>` à `CHANGELOG.md`.
+4. Pousser `master` d'abord, puis le tag : `git push origin master && git tag v<version> && git push origin v<version>`.
+   La CI lit `CHANGELOG.md` sur `master`, publie la release et y ajoute un commit qui met `repo.json` à jour.
+5. Une fois la release publiée : `git pull` pour récupérer ce commit.
 
 La série 3.x reste volontairement au-dessus des versions de l'officiel (2.3.x) : Dalamud bannit par nom interne et
 plafond de version, et un ban visant l'officiel ne doit pas bloquer le fork.

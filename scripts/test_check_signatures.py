@@ -32,6 +32,10 @@ class ExtractSignaturesTests(unittest.TestCase):
         src = '[Signature("48 8D 0D ?? ?? ?? ??", ScanType = ScanType.StaticAddress)]'
         self.assertEqual(extract_signatures(src, "f.cs")[0], Signature("48 8D 0D ?? ?? ?? ??", False, "f.cs:1"))
 
+    def test_scanalltext_is_optional(self):
+        src = 'var hits = SigScanner.ScanAllText("41 83 F8 ?? 0F 8D");'
+        self.assertEqual(extract_signatures(src, "f.cs"), [Signature("41 83 F8 ?? 0F 8D", True, "f.cs:1")])
+
     def test_scantext_essential_tryscantext_optional(self):
         src = 'a = SigScanner.ScanText("41 83 F8 ??");\nif (!SigScanner.TryScanText("48 8D ?? 70", out p))'
         self.assertEqual([s.optional for s in extract_signatures(src, "f.cs")], [False, True])
@@ -43,6 +47,9 @@ class ScanTests(unittest.TestCase):
 
     def test_find_reports_every_match(self):
         self.assertEqual(find(b"\xAA\xBB\xAA\xBB", "AA BB"), [0, 2])
+
+    def test_find_reports_overlapping_matches(self):
+        self.assertEqual(find(b"\x01\x02\x01\x02\x01", "01 ?? 01"), [0, 2])
 
     def test_text_section(self):
         self.assertEqual(text_section(make_pe(b"\x90\xC3", rva=0x2000)), (0x2000, b"\x90\xC3"))
