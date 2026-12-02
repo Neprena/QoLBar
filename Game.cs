@@ -62,7 +62,7 @@ public unsafe class Game
 
     // Command Execution
     public delegate int GetCommandHandlerDelegate(RaptureShellModule* raptureShellModule, nint message, nint unused);
-    [Signature("E8 ?? ?? ?? ?? 66 89 06 66 85 C0")]
+    [Signature("E8 ?? ?? ?? ?? 66 89 06 66 85 C0", Fallibility = Fallibility.Fallible)]
     public static GetCommandHandlerDelegate GetCommandHandler;
 
     // Macro Execution
@@ -74,7 +74,7 @@ public unsafe class Game
     public static nint numCopiedMacroLinesPtr = nint.Zero;
     public static byte NumCopiedMacroLines
     {
-        get => *(byte*)numCopiedMacroLinesPtr;
+        get => numCopiedMacroLinesPtr != nint.Zero ? *(byte*)numCopiedMacroLinesPtr : (byte)Macro.numLines;
         set
         {
             if (numCopiedMacroLinesPtr != nint.Zero)
@@ -85,7 +85,7 @@ public unsafe class Game
     public static nint numExecutedMacroLinesPtr = nint.Zero;
     public static byte NumExecutedMacroLines
     {
-        get => *(byte*)numExecutedMacroLinesPtr;
+        get => numExecutedMacroLinesPtr != nint.Zero ? *(byte*)numExecutedMacroLinesPtr : (byte)Macro.numLines;
         set
         {
             if (numExecutedMacroLinesPtr != nint.Zero)
@@ -93,12 +93,14 @@ public unsafe class Game
         }
     }
 
+    public static bool ExtendedMacrosAvailable => numCopiedMacroLinesPtr != nint.Zero && numExecutedMacroLinesPtr != nint.Zero;
+
     // Misc
     private const int aetherCompassID = 2_001_886;
     private static Dictionary<uint, string> usables;
-    [Signature("48 8D 0D ?? ?? ?? ?? 4C 8B C0 8B D7", ScanType = ScanType.StaticAddress)]
+    [Signature("48 8D 0D ?? ?? ?? ?? 4C 8B C0 8B D7", ScanType = ScanType.StaticAddress, Fallibility = Fallibility.Fallible)]
     private static nint performanceStruct;
-    [Signature("E8 ?? ?? ?? ?? E9 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 45 33 C0")]
+    [Signature("E8 ?? ?? ?? ?? E9 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 45 33 C0", Fallibility = Fallibility.Fallible)]
     private static delegate* unmanaged<nint, byte, void> startPerformance;
 
     public static void Initialize()
@@ -118,13 +120,24 @@ public unsafe class Game
 
         // 7.58hf1 recompiled this copy loop with other registers ("48 8D 77 70 BF" became "48 8D 73 70 BB"),
         // so the registers are wildcarded and the copy that follows the line count anchors the match.
-        numCopiedMacroLinesPtr = DalamudApi.SigScanner.ScanText("48 8D ?? 70 ?? ?? 00 00 00 ?? ?? ?? ?? ?? ?? ?? ?? ?? 49 8D 14 36") + 0x5;
-        numExecutedMacroLinesPtr = DalamudApi.SigScanner.ScanText("41 83 F8 ?? 0F 8D ?? ?? ?? ?? 49 6B C8 68") + 0x3;
+        if (DalamudApi.SigScanner.TryScanText("48 8D ?? 70 ?? ?? 00 00 00 ?? ?? ?? ?? ?? ?? ?? ?? ?? 49 8D 14 36", out numCopiedMacroLinesPtr))
+            numCopiedMacroLinesPtr += 0x5;
+        if (DalamudApi.SigScanner.TryScanText("41 83 F8 ?? 0F 8D ?? ?? ?? ?? 49 6B C8 68", out numExecutedMacroLinesPtr))
+            numExecutedMacroLinesPtr += 0x3;
         agentInventoryContext = (AgentInventoryContext*)uiModule->GetAgentModule()->GetAgentByInternalId(AgentId.InventoryContext);
         usables = DalamudApi.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Item>().Where(i => i.ItemAction.RowId > 0).ToDictionary(i => i.RowId, i => i.Name.ToString().ToLower())
             .Concat(DalamudApi.DataManager.GetExcelSheet<Lumina.Excel.Sheets.EventItem>().Where(i => i.Action.RowId > 0).ToDictionary(i => i.RowId, i => i.Name.ToString().ToLower()))
             .ToDictionary(kv => kv.Key, kv => kv.Value);
         usables[aetherCompassID] = DalamudApi.DataManager.GetExcelSheet<Lumina.Excel.Sheets.EventItem>().GetRowOrDefault(aetherCompassID)?.Name.ToString().ToLower();
+
+#if QOLBAR_TEST_MISSING_SIGS
+        DalamudApi.LogWarning("QOLBAR_TEST_MISSING_SIGS is active");
+        GetCommandHandler = null;
+        numCopiedMacroLinesPtr = numExecutedMacroLinesPtr = nint.Zero;
+        performanceStruct = nint.Zero;
+        startPerformance = null;
+#endif
+        WarnMissingFeatures();
 
         ExecuteMacroHook.Enable();
     }
@@ -283,10 +296,22 @@ public unsafe class Game
         }
     }
 
+    // Optional signatures only disable their own feature, so a patch that breaks one of them does not stop the plugin from loading
+    private static void WarnMissingFeatures()
+    {
+        if (GetCommandHandler == null)
+            DalamudApi.LogWarning("Command handler signature not found: every command with arguments is treated as a chat message and throttled.");
+        if (!ExtendedMacrosAvailable)
+            DalamudApi.LogWarning("Macro line count signatures not found: macros longer than 15 lines are unavailable.");
+        if (startPerformance == null || performanceStruct == nint.Zero)
+            DalamudApi.LogWarning("Performance signatures not found: /performance is unavailable.");
+    }
+
     public static bool IsChatSendCommand(string command)
     {
         var split = command.IndexOf(' ');
         if (split < 1) return split == 0 || !command.StartsWith("/");
+        if (GetCommandHandler == null) return true;
 
         var handler = 0;
         var stringPtr = nint.Zero;
@@ -317,6 +342,12 @@ public unsafe class Game
         try
         {
             var count = (byte)Math.Max(Macro.numLines, macroQueue.Count);
+            if (count > Macro.numLines && !ExtendedMacrosAvailable)
+            {
+                QoLBar.PrintError("Macros using more than 15 lines are unavailable until QoLBar is updated for this game version.");
+                throw new InvalidOperationException();
+            }
+
             if (count > Macro.numLines && macroQueue.Any(IsChatSendCommand))
             {
                 QoLBar.PrintError("Macros using more than 15 lines do not support chat message commands!");
@@ -399,7 +430,12 @@ public unsafe class Game
 
     public static float GetRecastTimeElapsed(byte actionType, uint actionID) => GetRecastTimeElapsed((ActionType)actionType, actionID);
 
-    public static void StartPerformance(byte instrument) => startPerformance(performanceStruct, instrument);
+    public static bool StartPerformance(byte instrument)
+    {
+        if (startPerformance == null || performanceStruct == nint.Zero) return false;
+        startPerformance(performanceStruct, instrument);
+        return true;
+    }
 
     public static void Dispose()
     {

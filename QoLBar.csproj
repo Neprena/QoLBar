@@ -4,6 +4,8 @@
         <Version>2.3.3.10</Version>
         <Nullable>disable</Nullable>
         <AppendPlatformToOutputPath>false</AppendPlatformToOutputPath>
+        <!-- Build with -p:QoLBarTestMissingSigs=true to check that the plugin still loads without its optional signatures -->
+        <DefineConstants Condition="'$(QoLBarTestMissingSigs)' == 'true'">$(DefineConstants);QOLBAR_TEST_MISSING_SIGS</DefineConstants>
     </PropertyGroup>
 
 </Project>

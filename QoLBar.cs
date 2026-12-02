@@ -153,8 +153,8 @@ public class QoLBar : IDalamudPlugin
 
         if (b == 0)
             PrintError("Invalid instrument.");
-        else
-            Game.StartPerformance(b);
+        else if (!Game.StartPerformance(b))
+            PrintError("Instrument playback is unavailable until QoLBar is updated for this game version.");
     }
 
     public static bool HasPlugin(string name) => DalamudApi.PluginInterface.InstalledPlugins.Any(p => p.IsLoaded && p.InternalName == name);
