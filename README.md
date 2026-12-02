@@ -1,6 +1,39 @@
 # QoL Bar
 A [XIVLauncher](https://github.com/goatcorp/FFXIVQuickLauncher) plugin for creating custom menus for commands, similar to hotbars and macros.
 
+## Fork Neprena
+
+Fork non officiel de [UnknownX7/QoLBar](https://github.com/UnknownX7/QoLBar). Tout le mérite du plugin revient à UnknownX.
+Le dépôt d'origine n'a pas de licence : ce fork est destiné à un usage personnel et n'est proposé à aucun dépôt public.
+
+Ce que le fork change : voir [CHANGELOG.md](CHANGELOG.md).
+
+### Installation
+
+1. Désactiver ou désinstaller le QoL Bar officiel (les deux ont le même nom interne et ne peuvent pas être chargés ensemble).
+2. `/xlsettings` → Expérimental → dépôts de plugins personnalisés : ajouter
+   `https://raw.githubusercontent.com/Neprena/QoLBar/master/repo.json`, puis enregistrer.
+3. `/xlplugins` : installer « QoL Bar ». La configuration existante (`pluginConfigs/QoLBar.json`) est reprise telle quelle.
+
+### Après un patch du jeu
+
+1. Mettre à jour Dalamud, puis lancer le jeu une fois pour que l'exécutable soit à jour.
+2. Vérifier les signatures propres au plugin :
+   ```
+   python3 scripts/check_signatures.py --exe "<dossier du jeu>/game/ffxiv_dx11.exe" \
+       --banned "<XIVLauncher>/dalamudAssets/<n>/UIRes/bannedplugin.json"
+   ```
+   Chaque ligne `FAIL` donne la signature cassée et son emplacement dans le code. Les signatures `optional` ne
+   coupent que leur fonction ; une signature `essential` empêche le plugin de se charger. Les fonctions prises
+   dans FFXIVClientStructs ne sont pas vérifiées ici : Dalamud les met à jour lui-même.
+3. Corriger, monter `<Version>` dans `QoLBar.csproj`, ajouter une section à `CHANGELOG.md`, puis pousser un tag
+   `v<version>` : la CI publie la release et met `repo.json` à jour.
+
+La série 3.x reste volontairement au-dessus des versions de l'officiel (2.3.x) : Dalamud bannit par nom interne et
+plafond de version, et un ban visant l'officiel ne doit pas bloquer le fork.
+
+---
+
 ## Getting Started
 Upon first installing through `/xlplugins`, you will be greeted by a blank bar at the bottom of your screen, and the Demo Bar, which will showcase the various features that can be utilized. This bar will be updated over time to showcase any new features and may be freely deleted at any point, as it can be recreated by right clicking the `Import` button on the plugin config.
 
