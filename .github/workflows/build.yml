@@ -1,0 +1,44 @@
+name: Build
+
+on:
+  push:
+    branches: [master, "fork/**"]
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+env:
+  # Dalamud track the plugin is compiled against: "stg/" (staging, what the maintainer's game runs) or "" (stable).
+  DALAMUD_TRACK: "stg/"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Download Dalamud
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "https://goatcorp.github.io/dalamud-distrib/${env:DALAMUD_TRACK}latest.zip" -OutFile "$env:RUNNER_TEMP/dalamud.zip"
+          Expand-Archive -Force "$env:RUNNER_TEMP/dalamud.zip" "$env:RUNNER_TEMP/dalamud"
+          "DALAMUD_HOME=$env:RUNNER_TEMP/dalamud/" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Script tests
+        run: python -m unittest discover -s scripts -p "test_*.py" -v
+
+      - name: Build
+        run: dotnet build QoLBar.csproj -c Release
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: QoLBar
+          path: bin/Release/QoLBar/latest.zip
+          if-no-files-found: error

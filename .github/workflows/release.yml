@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: QoLBar
+          path: artifact
+
+      - name: Check the tag matches the plugin version
+        run: |
+          unzip -p artifact/latest.zip QoLBar.json > manifest.json
+          version=$(python3 -c "import json; print(json.load(open('manifest.json', encoding='utf-8-sig'))['AssemblyVersion'])")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the plugin version $version"
+            exit 1
+          fi
+
+      - name: Publish the release
+        run: |
+          python3 scripts/update_repo_json.py --manifest manifest.json --changelog CHANGELOG.md --repo "$GITHUB_REPOSITORY" --print-notes > notes.md
+          gh release create "$GITHUB_REF_NAME" artifact/latest.zip --title "QoL Bar $GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+
+      - name: Update repo.json on master
+        run: |
+          python3 scripts/update_repo_json.py --manifest manifest.json --changelog CHANGELOG.md --repo "$GITHUB_REPOSITORY" --out repo.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add repo.json
+          git commit -m "Update repo.json for $GITHUB_REF_NAME"
+          git push origin master
