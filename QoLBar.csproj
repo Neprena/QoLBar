@@ -1,7 +1,7 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
 
     <PropertyGroup>
-        <Version>3.0.0.0</Version>
+        <Version>3.1.0.0</Version>
         <Nullable>disable</Nullable>
         <AppendPlatformToOutputPath>false</AppendPlatformToOutputPath>
         <!-- Build with -p:QoLBarTestMissingSigs=true to check that the plugin still loads without its optional signatures -->

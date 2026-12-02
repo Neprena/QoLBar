@@ -15,6 +15,18 @@ Ce que le fork change : voir [CHANGELOG.md](CHANGELOG.md).
    `https://raw.githubusercontent.com/Neprena/QoLBar/master/repo.json`, puis enregistrer.
 3. `/xlplugins` : installer « QoL Bar ». La configuration existante (`pluginConfigs/QoLBar.json`) est reprise telle quelle.
 
+### Boutons Plugin et conditions de niveau
+
+- Type « Plugin » dans l'éditeur d'un bouton : un clic ouvre la fenêtre principale du plugin choisi, Ctrl + clic ses réglages.
+  Un raccourci clavier ouvre toujours la fenêtre principale, même s'il contient Ctrl.
+- Laisser le nom vide pour afficher l'icône du plugin, ou son nom s'il n'a pas d'icône. `##infobulle` reste utilisable.
+- Passer un bouton `/penumbra` en type Plugin présélectionne Penumbra.
+- Un plugin désactivé ou désinstallé laisse son bouton en place, grisé, avec la raison dans l'infobulle.
+- Conditions « Level » : niveau supérieur ou égal à, ou inférieur à une valeur.
+
+**Compatibilité :** le QoL Bar officiel ne connaît pas le type Plugin. Une configuration qui en contient ne doit pas être
+rechargée dans l'officiel. La configuration d'avant le fork est sauvegardée dans `pluginConfigs/QoLBar.json.bak-2026-12-02`.
+
 ### Après un patch du jeu
 
 1. Mettre à jour Dalamud, puis lancer le jeu une fois pour que l'exécutable soit à jour.
