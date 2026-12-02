@@ -277,6 +277,7 @@ public class QoLBar : IDalamudPlugin
         ui.Dispose();
         Game.Dispose();
         PluginShortcuts.Dispose();
+        PluginIconCache.Dispose();
         CleanTextures(true);
     }
 

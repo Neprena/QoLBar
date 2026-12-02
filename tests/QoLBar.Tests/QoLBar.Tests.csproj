@@ -22,6 +22,7 @@
   <ItemGroup>
     <Compile Include="../../MacroLinePatchRules.cs" Link="MacroLinePatchRules.cs" />
     <Compile Include="../../PluginShortcutLogic.cs" Link="PluginShortcutLogic.cs" />
+    <Compile Include="../../PluginIconRules.cs" Link="PluginIconRules.cs" />
   </ItemGroup>
 
 </Project>
