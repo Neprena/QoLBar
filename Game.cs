@@ -117,7 +117,9 @@ public unsafe class Game
         //SignatureHelper.Initialise(typeof(Game));
         DalamudApi.GameInteropProvider.InitializeFromAttributes(new Game());
 
-        numCopiedMacroLinesPtr = DalamudApi.SigScanner.ScanText("48 8D 77 70 BF ?? 00 00 00") + 0x5;
+        // 7.58hf1 recompiled this copy loop with other registers ("48 8D 77 70 BF" became "48 8D 73 70 BB"),
+        // so the registers are wildcarded and the copy that follows the line count anchors the match.
+        numCopiedMacroLinesPtr = DalamudApi.SigScanner.ScanText("48 8D ?? 70 ?? ?? 00 00 00 ?? ?? ?? ?? ?? ?? ?? ?? ?? 49 8D 14 36") + 0x5;
         numExecutedMacroLinesPtr = DalamudApi.SigScanner.ScanText("41 83 F8 ?? 0F 8D ?? ?? ?? ?? 49 6B C8 68") + 0x3;
         agentInventoryContext = (AgentInventoryContext*)uiModule->GetAgentModule()->GetAgentByInternalId(AgentId.InventoryContext);
         usables = DalamudApi.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Item>().Where(i => i.ItemAction.RowId > 0).ToDictionary(i => i.RowId, i => i.Name.ToString().ToLower())
