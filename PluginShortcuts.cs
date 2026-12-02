@@ -57,7 +57,7 @@ public static class PluginShortcuts
     public static void Open(string internalName, bool config)
     {
         // Read again from Dalamud: the cached entry may be a few frames old and cannot open anything
-        var plugin = DalamudApi.PluginInterface.InstalledPlugins.FirstOrDefault(p => p.InternalName == internalName);
+        var plugin = PluginShortcutLogic.PickInstance(DalamudApi.PluginInterface.InstalledPlugins.Where(p => p.InternalName == internalName), p => p.IsLoaded);
         var name = plugin?.Name ?? Find(internalName)?.Name ?? internalName;
 
         if (plugin is not { IsLoaded: true })

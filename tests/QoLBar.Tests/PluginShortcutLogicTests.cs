@@ -21,6 +21,15 @@ public class PluginShortcutLogicTests
     [InlineData("", null)]
     public void GuessPlugin(string command, string? expected) => Assert.Equal(expected, PluginShortcutLogic.GuessPlugin(command, Plugins));
 
+    [Fact]
+    public void PickInstancePrefersTheLoadedCopy()
+    {
+        // Dalamud lists a dev copy before the repo copy of the same plugin, and only one of them can be loaded
+        Assert.Equal("repo", PluginShortcutLogic.PickInstance(["dev", "repo"], s => s == "repo"));
+        Assert.Equal("dev", PluginShortcutLogic.PickInstance(["dev", "repo"], _ => false));
+        Assert.Null(PluginShortcutLogic.PickInstance(Array.Empty<string>(), _ => true));
+    }
+
     [Theory]
     [InlineData(false, false, false, false, PluginShortcutState.NotInstalled)]
     [InlineData(true, false, true, true, PluginShortcutState.Disabled)]

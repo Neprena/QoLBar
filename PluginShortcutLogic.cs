@@ -17,6 +17,10 @@ public static class PluginShortcutLogic
         return hasMainUi || hasConfigUi ? PluginShortcutState.Ready : PluginShortcutState.NoWindow;
     }
 
+    // Dalamud can list a dev copy and a repo copy of the same plugin (dev first), and only one of them can be loaded
+    public static T? PickInstance<T>(IEnumerable<T> sameName, Func<T, bool> isLoaded) where T : class
+        => sameName.OrderByDescending(isLoaded).FirstOrDefault();
+
     // Guesses which plugin a command button opens, from the first word of its first line. Tries an exact name,
     // then a name prefix, then a name containing the word; a level matching several plugins gives no guess.
     public static string? GuessPlugin(string command, IReadOnlyList<(string InternalName, string Name)> plugins)

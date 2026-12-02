@@ -20,7 +20,24 @@ public static class PluginIconCache
     // Plugins whose download already started this session, successful or not: never more than one try each
     private static readonly ConcurrentDictionary<string, byte> attempted = new();
 
-    private static string Folder => Path.Combine(DalamudApi.PluginInterface.ConfigDirectory.FullName, "pluginIcons");
+    // Resolved once: Dalamud checks the folder on disk each time ConfigDirectory is read
+    private static string? folder;
+    private static bool folderUnavailable;
+
+    private static string? GetFolder()
+    {
+        if (folder != null || folderUnavailable) return folder;
+        try
+        {
+            folder = Path.Combine(DalamudApi.PluginInterface.ConfigDirectory.FullName, "pluginIcons");
+        }
+        catch (Exception e)
+        {
+            folderUnavailable = true;
+            DalamudApi.LogWarning($"Plugin icons are unavailable: {e.Message}");
+        }
+        return folder;
+    }
 
     // Null while the icon is not ready, and for good this session if it cannot be downloaded
     public static IDalamudTextureWrap? Get(PluginEntry plugin)
@@ -28,19 +45,25 @@ public static class PluginIconCache
         var name = plugin.InternalName;
         if (!PluginIconRules.IsSafeFileName(name) || !PluginIconRules.IsAllowedUrl(plugin.IconUrl)) return null;
 
-        var png = Path.Combine(Folder, name + ".png");
+        var dir = GetFolder();
+        if (dir == null) return null;
+
+        var png = Path.Combine(dir, name + ".png");
         if (!ready.TryGetValue(name, out var readyUrl) || readyUrl != plugin.IconUrl)
         {
             // Checked once per URL rather than every frame
             if (attempted.ContainsKey(name)) return null;
 
-            var urlFile = Path.Combine(Folder, name + ".url");
-            var cachedUrl = File.Exists(urlFile) ? File.ReadAllText(urlFile).Trim() : null;
-            if (PluginIconRules.NeedsDownload(cachedUrl, plugin.IconUrl, File.Exists(png)))
+            switch (PluginIconRules.CheckCache(dir, name, plugin.IconUrl))
             {
-                if (attempted.TryAdd(name, 0))
-                    _ = Task.Run(() => DownloadAsync(name, plugin.IconUrl, png, urlFile, cancel.Token));
-                return null;
+                case null:
+                    attempted.TryAdd(name, 0);
+                    DalamudApi.LogWarning($"Cannot read the cached icon of {name}");
+                    return null;
+                case true:
+                    if (attempted.TryAdd(name, 0))
+                        _ = Task.Run(() => DownloadAsync(name, plugin.IconUrl, png, Path.Combine(dir, name + ".url"), cancel.Token));
+                    return null;
             }
 
             ready[name] = plugin.IconUrl;

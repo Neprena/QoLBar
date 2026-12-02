@@ -24,8 +24,8 @@ Ce que le fork change : voir [CHANGELOG.md](CHANGELOG.md).
 - Un plugin désactivé ou désinstallé laisse son bouton en place, grisé, avec la raison dans l'infobulle.
 - Conditions « Level » : niveau supérieur ou égal à, ou inférieur à une valeur.
 
-**Compatibilité :** le QoL Bar officiel ne connaît pas le type Plugin. Une configuration qui en contient ne doit pas être
-rechargée dans l'officiel. La configuration d'avant le fork est sauvegardée dans `pluginConfigs/QoLBar.json.bak-2026-12-02`.
+**Compatibilité :** le QoL Bar officiel ne connaît pas le type Plugin. Dans l'officiel, ces boutons ne font plus rien,
+et le plugin choisi est perdu dès qu'il enregistre la configuration. La configuration d'avant le fork est sauvegardée dans `pluginConfigs/QoLBar.json.bak-2026-12-02`.
 
 ### Après un patch du jeu
 

@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.IO;
 using System.Text.RegularExpressions;
 
 namespace QoLBar;
@@ -21,4 +22,20 @@ public static class PluginIconRules
 
     public static bool NeedsDownload(string? cachedUrl, string currentUrl, bool fileExists)
         => !fileExists || cachedUrl != currentUrl;
+
+    // Whether the icon cached in folder must be downloaded, or null when the cache cannot be read.
+    // Never throws: it runs on the draw thread, where an exception would replace QoLBar's whole UI with an error window.
+    public static bool? CheckCache(string folder, string internalName, string currentUrl)
+    {
+        try
+        {
+            var urlFile = Path.Combine(folder, internalName + ".url");
+            var cachedUrl = File.Exists(urlFile) ? File.ReadAllText(urlFile).Trim() : null;
+            return NeedsDownload(cachedUrl, currentUrl, File.Exists(Path.Combine(folder, internalName + ".png")));
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
 }
